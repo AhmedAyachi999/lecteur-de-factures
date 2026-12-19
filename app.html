@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lecteur de factures</title>
+<style>
+:root{--ink:#17212b;--soft:#5b6773;--line:#d9dfe4;--bg:#f3f5f6;--card:#fff;--act:#0b5c8a;--ok:#1c6b3a;--warn:#a53a00;--bad:#a3182b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+header{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:16px 28px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0}header p{margin:0;color:var(--soft);font-size:14px}
+main{max-width:1500px;margin:0 auto;padding:24px 28px 60px}
+button,.btn{font:inherit;font-weight:600;border:1px solid var(--act);background:var(--act);color:#fff;border-radius:6px;padding:8px 16px;cursor:pointer;text-decoration:none;display:inline-block}
+button.alt,.btn.alt{background:#fff;color:var(--act);border-color:var(--line)}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,.btn:focus-visible,summary:focus-visible,#drop:focus-within{outline:3px solid #7fb7d6;outline-offset:2px}
+#drop{display:block;border:2px dashed #9fb0bd;border-radius:10px;background:var(--card);padding:44px 20px;text-align:center;cursor:pointer}
+#drop.over{border-color:var(--act);background:#eaf3f8}#drop b{font-size:20px;display:block}#drop span{color:var(--soft)}
+#drop input{position:absolute;opacity:0;width:1px;height:1px}#drop.off{opacity:.5;pointer-events:none}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 24px;margin-bottom:20px}
+.box h2{margin:0 0 6px;font-size:18px}.box p{margin:4px 0 12px;max-width:75ch}
+progress{width:100%;height:12px;accent-color:var(--act)}
+.job{margin-top:26px}.jobhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.jobhead h2{font-size:18px;margin:0;overflow-wrap:anywhere}.jobhead .sp{flex:1}
+.small{font-size:14px;color:var(--soft)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:10px}
+summary{display:flex;gap:14px;align-items:center;padding:12px 18px;cursor:pointer;flex-wrap:wrap}
+summary .t{font-weight:600}summary .r{margin-left:auto}
+.ok{color:var(--ok);font-weight:600}.warn{color:var(--warn);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:4px 18px 18px;border-top:1px solid var(--line)}
+.pair img{width:100%;border:1px solid var(--line);margin-top:14px}
+.notes{background:#fff5ee;border:1px solid #f0cdb6;border-radius:6px;padding:10px 16px;margin-top:14px;font-size:14px}
+.notes ul{margin:4px 0;padding-left:20px}
+pre{font:13px/1.5 Consolas,"Cascadia Mono",monospace;background:#f7f9fa;border:1px solid var(--line);border-radius:6px;padding:14px;margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+#err{color:var(--bad);font-weight:600;min-height:24px;margin:10px 0 0}
+.phone{display:flex;gap:28px;align-items:center;flex-wrap:wrap}.phone img{width:200px;height:200px;border:1px solid var(--line)}
+.link{font-size:22px;font-weight:700;overflow-wrap:anywhere}.pin{font-size:34px;font-weight:700;letter-spacing:6px}
+.big{display:block;text-align:center;font-size:20px;padding:20px;margin-bottom:14px;border-radius:10px}.big input{position:absolute;opacity:0;width:1px;height:1px}
+@media(max-width:600px){header{padding:12px 16px}main{padding:16px 16px 50px}#drop{padding:24px 14px}#drop b{font-size:18px}summary{padding:14px;gap:4px 12px}summary .t{flex:1 1 100%}summary .r{margin-left:0}.jobhead .btn,.jobhead button,.pair .acts>*{flex:1;text-align:center;padding:12px}.jobhead .sp{flex:1 1 100%;height:0}.pair{padding:4px 14px 14px}}
+@media(max-width:900px){.pair{grid-template-columns:1fr}}
+[hidden]{display:none!important}
+.scan{position:sticky;top:10px;align-self:start;max-height:94vh;overflow:auto;border:1px solid var(--line);margin-top:14px;cursor:zoom-in;background:#fff}.scan img{border:0;margin:0;display:block}.scan.z{cursor:zoom-out}.scan.z img{width:230%;max-width:none}
+.f{border:1px solid #f0cdb6;background:#fff5ee;border-radius:8px;padding:12px 14px;margin-top:12px}.f.set{border-color:#b9d8c4;background:#f1f8f3}
+.f label{font-weight:600;display:block}.f .w{font-size:14px;color:var(--warn)}.f.set .w{color:var(--ok)}.rw{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+input.v{font:inherit;padding:8px 10px;border:1px solid #9fb0bd;border-radius:6px;flex:1 1 200px;min-width:0;width:100%;background:#fff;color:var(--ink)}input.v:focus{outline:3px solid #7fb7d6;outline-offset:1px}input.no{border-color:var(--bad);background:#fdf1f2}
+.e{color:var(--bad);font-size:14px;font-weight:600}.chip{background:#fff;color:var(--ink);border-color:#9fb0bd;font-weight:400;padding:5px 12px}
+.sub{border:0;background:none;margin:14px 0 0}.sub summary{padding:8px 0;font-weight:600}.sub summary::before{content:"▸";color:var(--act)}.sub[open] summary::before{content:"▾"}.go .notes{margin:0 0 10px}.sub .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.sub .g label{font-size:14px;color:var(--soft)}
+.ln{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px;background:var(--card)}.ln.ask{border-color:#f0cdb6;background:#fff5ee}.ln .c{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:6px}.ln .c .wide{grid-column:1/-1}
+.ln label{font-size:13px;color:var(--soft);display:block}.ln .h{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.ln .h button{margin-left:auto;padding:4px 10px}.ln .ck{font-size:15px;color:var(--ink);display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:600}.ln .ck input{width:20px;height:20px}
+.go{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 0;margin-top:18px}.go p{margin:0 0 8px}
+@media(max-width:900px){.scan{max-height:36vh;top:0;z-index:2}.go{z-index:3}}
+</style></head><body>
+<header><div><h1>Lecteur de factures</h1><p id="where">La lecture se fait sur cet ordinateur, sans internet.</p></div>
+<div class="acts" style="margin:0"><button class="alt" id="ph">Accès téléphone</button><button class="alt" id="quit">Quitter</button></div></header>
+<main>
+<section class="box" id="setup" hidden><h2 id="st"></h2><p id="sd"></p><progress id="sp" hidden></progress><div id="sa"></div></section>
+<section class="box" id="phone" hidden><div class="phone"><img id="qr" alt="QR code du lien" hidden><div><h2>Accès téléphone</h2><div id="pb"></div></div></div></section>
+<label class="btn big" id="cam" hidden><input type="file" id="shot" accept="image/*" capture="environment">Prendre une photo</label>
+<label id="drop"><input type="file" id="file" multiple accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.webp">
+<b id="dt">Déposez un PDF ici, ou cliquez pour le choisir</b><span>Une page = une facture. Le JSON est créé après votre confirmation des champs incertains. Comptez 6 à 20 minutes par page selon l'ordinateur.</span></label>
+<p id="err" role="alert"></p><div id="jobs"></div></main>
+<script>
+const PHONE=__PHONE__,T="__TOKEN__",$=i=>document.getElementById(i),open=new Set(),H={"X-Token":T};const editing=new Set(),SEC=new Map();let next="",busy=false,gone=false;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const api=(p,o={})=>fetch(p,{...o,headers:H}).then(async r=>{const j=await r.json();if(r.status==401){location.reload();throw Error("Code demandé")}if(!r.ok)throw Error(j.error||"Erreur");return j});
+const post=p=>api(p,{method:"POST"}),url=p=>p+"?t="+encodeURIComponent(T);
+const dur=s=>s<60?Math.round(s)+" s":Math.floor(s/60)+" min "+String(Math.round(s%60)).padStart(2,"0")+" s";
+function copy(t){if(navigator.clipboard&&isSecureContext)return navigator.clipboard.writeText(t);
+ const a=el("textarea");a.value=t;a.style.cssText="position:fixed;top:0;opacity:0";document.body.append(a);a.select();const k=document.execCommand("copy");a.remove();return k?Promise.resolve():Promise.reject()}
+let pk="";function phone(p){const k=JSON.stringify(p);if(k===pk)return;pk=k;const b=$("pb"),q=$("qr");b.replaceChildren();q.hidden=!p.on;
+ const bt=(t,u,c)=>{const x=el("button",c,t);x.onclick=()=>{x.disabled=true;post(u).then(r=>{pk="";phone(r)}).catch(e=>{$("err").textContent=e.message;x.disabled=false})};return x},A=el("div","acts"),kb=(t,k,c)=>{const x=el("button",c,t);x.onclick=()=>{x.disabled=true;api("/api/phone/on?kind="+k,{method:"POST"}).then(r=>{pk="";phone(r)}).catch(e=>{$("err").textContent=e.message;x.disabled=false})};return x};
+ if(p.on){q.src=url("/api/phone/qr")+"&k="+encodeURIComponent(p.link);b.append(el("p","",p.kind=="public"?"Sur n'importe quel téléphone, ouvrez ce lien (il peut mettre 10 minutes à fonctionner la première fois) :":p.kind=="partout"?"Sur le téléphone, où qu'il soit, avec Tailscale activé, scannez le QR code ou ouvrez :":"Sur le téléphone, connecté au même Wi-Fi, scannez le QR code ou ouvrez :"),el("div","link",p.link),el("p","",p.kind=="public"?"puis tapez ce mot de passe :":"puis tapez ce code :"),el("div","pin",p.pin),
+  el("p","small","Gardez cette application ouverte et l'ordinateur allumé et connecté. Toute personne ayant le code voit les factures en cours. "+(p.kind=="public"?"Ce lien est ouvert à tout internet : ne donnez le mot de passe qu'aux personnes autorisées. Il se ferme quand vous quittez l'application.":p.kind=="partout"?"La connexion est chiffrée, et seuls les appareils de votre réseau Tailscale peuvent ouvrir ce lien.":"N'utilisez pas un Wi-Fi public : la connexion n'est pas chiffrée. Si Windows demande l'autorisation du pare-feu, n'acceptez que les réseaux privés.")));A.append(bt(p.kind=="public"?"Nouveau mot de passe":"Nouveau code","/api/phone/code","alt"),bt("Désactiver","/api/phone/off","alt"))}
+ else{b.append(el("p","",p.error||"Un téléphone peut envoyer des factures et récupérer le JSON. La lecture reste faite par cet ordinateur. Le lien public s'ouvre sur tout téléphone, avec un mot de passe. « Privé » demande l'application Tailscale sur le téléphone."));if(p.consent){const l=el("a","btn","Autoriser dans Tailscale");l.href=p.consent;l.target="_blank";l.rel="noopener";b.replaceChildren(el("p","","Tailscale demande votre accord pour ouvrir un lien public. Autorisez-le, puis revenez ici : le lien apparaîtra tout seul."));A.append(l)}
+  else{const u=kb("Créer un lien public","public",""),go=u.onclick;u.onclick=()=>{if(confirm("La page sera accessible depuis tout internet, protégée par un long mot de passe. Votre service informatique est-il d'accord ?"))go()};A.append(u,kb("Privé, partout (Tailscale)","partout","alt"),kb("Même Wi-Fi","wifi","alt"))}if(p.wanted)A.append(bt("Annuler","/api/phone/off","alt"))}b.append(A)}
+function setup(s){const b=$("setup"),a=$("sa");b.hidden=s.ollama&&s.model;$("drop").classList.toggle("off",!b.hidden);$("file").disabled=$("shot").disabled=!b.hidden;$("cam").style.opacity=b.hidden?1:.5;
+ if(b.hidden)return;if(PHONE){$("st").textContent="L'ordinateur n'est pas prêt";$("sd").textContent="Ouvrez l'application sur l'ordinateur pour terminer l'installation.";return}const key=[s.ollama,s.model,s.pull.active,s.pull.error].join();
+ if(s.pull.active){$("sp").hidden=false;if(s.pull.total){$("sp").max=s.pull.total;$("sp").value=s.pull.done}
+  $("sd").textContent=s.pull.total?`${(s.pull.done/1e9).toFixed(1)} Go sur ${(s.pull.total/1e9).toFixed(1)} Go. Laissez cette application ouverte.`:"Préparation du téléchargement…"}else $("sp").hidden=true;
+ if(b.dataset.k===key)return;b.dataset.k=key;a.replaceChildren();
+ if(!s.ollama){$("st").textContent="Étape 1 sur 2 : installer Ollama";$("sd").textContent="Ollama fait fonctionner le modèle de lecture sur cet ordinateur. Installez-le, puis revenez ici : cette page continue toute seule. S'il est déjà installé, ouvrez-le depuis le menu Démarrer.";
+  const l=el("a","btn","Ouvrir la page de téléchargement");l.href="https://ollama.com/download";l.target="_blank";l.rel="noopener";a.append(l)}
+ else if(s.pull.active){$("st").textContent="Téléchargement du modèle"}
+ else{$("st").textContent="Étape 2 sur 2 : télécharger le modèle";$("sd").textContent=(s.pull.error?"Le téléchargement s'est arrêté. Vérifiez la connexion et relancez : il reprend où il en était. ":"")+"À faire une seule fois : environ 6 Go. Ensuite, aucune connexion internet n'est nécessaire.";
+  const d=el("button","","Télécharger le modèle");d.onclick=()=>post("/api/pull").then(tick);a.append(d)}}
+function ask(j,p,n,R,again){R.replaceChildren(el("p","small","Chargement…"));
+ api(`/api/job/${j.id}/form/${n}`).then(f=>{R.replaceChildren();const A={},rows=[],marks={};let warned=false;const uid=j.id+"-"+n+"-";
+ const todo=f.fields.filter(x=>x.ask),rest=f.fields.filter(x=>!x.ask),go=el("div","go"),left=el("p","small"),msg=el("div"),gen=el("button","",again?"Enregistrer le JSON":"Générer le JSON");
+ msg.setAttribute("role","alert");
+ const count=()=>{const a=todo.filter(x=>!A[x.id]).length,b=rows.filter(r=>r.ask&&!r.ck.checked).length,k=a+b;left.textContent=k?`Encore ${k} élément${k>1?"s":""} à confirmer avant de générer le JSON.`:"Tout est confirmé.";gen.disabled=k>0};
+ const fresh=()=>{warned=false;msg.replaceChildren();gen.textContent=again?"Enregistrer le JSON":"Générer le JSON"};
+ R.append(el("h3","",todo.length||f.lines.some(l=>l.ask)?"À confirmer":"Vérification"));R.lastChild.style.margin="14px 0 0";
+ R.append(el("p","small","Comparez avec la facture. Cliquez sur l'image pour l'agrandir."));
+ if(f.warnings.length){const b=el("div","notes"),u=el("ul");b.append(el("strong","","Contrôles qui ne passent pas"));f.warnings.forEach(x=>u.append(el("li","",x)));b.append(u);R.append(b)}
+ for(const x of todo){const b=el("div","f"),l=el("label","",x.label),i=el("input","v"),w=el("div","w",x.why),e=el("div","e"),q=el("div","rw"),a=el("div","rw");
+  l.htmlFor=i.id=uid+x.id;i.value=x.value;i.autocomplete="off";
+  const set=(k,t)=>{fresh();A[x.id]=k;b.classList.toggle("set",!!k);w.textContent=k?t:x.why;e.textContent="";i.classList.remove("no");count()};
+  const yes=el("button","","Confirmer"),no=el("button","alt","Absent"),ill=el("button","alt","Illisible");
+  yes.onclick=()=>{if(!i.value.trim()){set(null);e.textContent="Écrivez la valeur, ou choisissez Absent ou Illisible";i.focus();return}const v=i.value,cur=A.currency?{currency:A.currency}:{};yes.disabled=true;
+   api(`/api/job/${j.id}/confirm/${n}`,{method:"POST",body:JSON.stringify({rev:f.rev,check:true,answers:{...cur,[x.id]:{a:"ok",v}},lines:[]})}).then(o=>{yes.disabled=false;if(i.value!==v)return;if(o.errors[x.id])marks[x.id](o.errors[x.id]).focus();else set({a:"ok",v},"Confirmé : "+v)}).catch(q=>{yes.disabled=false;e.textContent=q.message})};
+  no.onclick=()=>{i.value="";set({a:"absent"},"Confirmé : absent de la facture")};ill.onclick=()=>{i.value="";set({a:"illegible"},"Marqué illisible")};
+  i.oninput=()=>set(null);i.onkeydown=v=>{if(v.key=="Enter"){v.preventDefault();yes.click()}};
+  marks[x.id]=t=>{set(null);e.textContent=t;i.classList.add("no");return i};
+  x.seen.forEach(t=>{const c=el("button","chip","Lu : "+t);c.onclick=()=>{i.value=t;set(null);i.focus()};q.append(c)});
+  a.append(i,yes);if(x.id!="currency")a.append(no,ill);b.append(l,w);if(x.seen.length)b.append(q);b.append(a,e);R.append(b)}
+ const sec=(t,o)=>{const d=el("details","sub"),s=el("summary","",t);d.open=o;d.append(s);R.append(d);return d};
+ const D1=sec(`Autres champs (${rest.length}), à modifier si besoin`,again),G=el("div","g");D1.append(G);
+ for(const x of rest){const b=el("div"),l=el("label","",x.label),i=el("input","v"),e=el("div","e");l.htmlFor=i.id=uid+x.id;i.value=x.value;i.autocomplete="off";
+  i.oninput=()=>{fresh();e.textContent="";i.classList.remove("no");if(i.value==x.value)delete A[x.id];else A[x.id]=i.value.trim()?{a:"ok",v:i.value}:{a:"absent"}};
+  marks[x.id]=t=>{D1.open=true;e.textContent=t;i.classList.add("no");return i};b.append(l,i,e);G.append(b)}
+ const D2=sec("",f.lines.some(l=>l.ask)||f.warnings.length>0||again),LB=el("div"),C=[["name","Désignation"],["code","Code"],["qty","Quantité"],["unit","Unité"],["price","Prix HT"],["rate","TVA %"],["ht","Montant HT"],["vat","Montant TVA"],["ttc","Montant TTC"]];
+ const num=()=>{D2.firstChild.textContent=`Lignes (${rows.length})`;rows.forEach((r,k)=>r.t.textContent="Ligne "+(k+1));count()};
+ const add=x=>{const b=el("div","ln"+(x.ask?" ask":"")),h=el("div","h"),t=el("strong"),g=el("div","c"),e=el("div","e"),del=el("button","alt","Supprimer"),r={n:x.n,ask:x.ask,t,b,e,inp:{},err:{}};
+  h.append(t,del);b.append(h);(x.why||[]).forEach(y=>b.append(el("div","warn small",y)));
+  for(const[c,nm]of C){const w=el("div",c=="name"?"wide":""),l=el("label","",nm),i=el("input","v"),z=el("div","e");l.htmlFor=i.id=uid+"l"+Math.random().toString(36).slice(2);i.value=x[c]||"";i.autocomplete="off";
+   i.oninput=()=>{fresh();i.classList.remove("no");z.textContent="";if(r.ck)r.ck.checked=false;count()};r.inp[c]=i;r.err[c]=z;w.append(l,i,z);g.append(w)}
+  b.append(g,e);if(x.ask){const l=el("label","ck");r.ck=el("input");r.ck.type="checkbox";r.ck.onchange=()=>{fresh();e.textContent="";b.classList.toggle("ask",!r.ck.checked);count()};l.append(r.ck,"Cette ligne est correcte");b.append(l)}
+  del.onclick=()=>{fresh();rows.splice(rows.indexOf(r),1);b.remove();num()};rows.push(r);LB.append(b);return r};
+ f.lines.forEach(add);const plus=el("button","alt","Ajouter une ligne");plus.style.marginTop="12px";plus.onclick=()=>{fresh();const r=add({n:null,ask:false});num();r.inp.name.focus()};D2.append(LB,plus);
+ gen.onclick=()=>{gen.disabled=true;for(const r of rows){r.e.textContent=""}
+  fetch(`/api/job/${j.id}/confirm/${n}`,{method:"POST",headers:{...H,"Content-Type":"application/json"},body:JSON.stringify({rev:f.rev,force:warned,answers:Object.fromEntries(Object.entries(A).filter(([,v])=>v)),lines:rows.map(r=>({n:r.n,ok:!r.ck||r.ck.checked,...Object.fromEntries(Object.entries(r.inp).map(([c,i])=>[c,i.value]))}))})})
+  .then(async r=>{const o=await r.json();if(r.status==401){location.reload();return}if(!r.ok)throw Error(o.error||"Erreur");gen.disabled=false;if(o.saved){editing.delete(j.id+"/"+n);open.delete(j.id+"/"+n);const q=j.pages.findIndex((y,k)=>k+1!=n&&y.state=="review");if(q>=0)open.add(j.id+"/"+(q+1));else open.add(j.id+"/"+n);next=j.id+"/"+(q>=0?q+1:n);tick();return}
+   const er=Object.entries(o.errors);if(er.length){let first;for(const[k,t]of er){let x;if(k.startsWith("line:")){const[,a,c]=k.split(":"),w=rows[a];D2.open=true;if(c){w.err[c].textContent=t;x=w.inp[c];x.classList.add("no")}else{w.e.textContent=t;x=w.inp.name}}else if(marks[k])x=marks[k](t);first=first||x}
+    msg.replaceChildren(el("p","e",er.length>1?`${er.length} valeurs sont à corriger.`:"Une valeur est à corriger."));count();if(first){first.scrollIntoView({block:"center"});first.focus({preventScroll:true})}return}
+   warned=true;const u=el("ul");o.warnings.forEach(x=>u.append(el("li","",x)));const b=el("div","notes");b.append(el("strong","","Ces contrôles ne passent toujours pas"),u,el("div","","Corrigez les valeurs, ou générez le JSON si la facture est vraiment ainsi."));msg.replaceChildren(b);gen.textContent="Générer quand même"})
+  .catch(e=>{gen.disabled=false;msg.replaceChildren(el("p","e",e instanceof TypeError?"L'application ne répond pas. Vos réponses sont toujours ici : réessayez.":e.message))})};
+ go.append(left,msg,gen);if(again){const x=el("button","alt","Annuler");x.style.marginLeft="8px";x.onclick=()=>{editing.delete(j.id+"/"+n);tick()};go.append(x)}R.append(go);num()}).catch(e=>R.replaceChildren(el("p","e",e.message)))}
+const ST={waiting:"En attente",cancelled:"Annulée",failed:"Échec"};
+function page(j,p,n){const d=el("details"),k=j.id+"/"+n,s=el("summary");if(open.has(k))d.open=true;
+ d.ontoggle=()=>d.open?open.add(k):open.delete(k);
+ s.append(el("span","t",`Facture ${n}`+(p.supplier?` · ${p.supplier}`:"")));
+ const r=el("span","r "+(p.state=="review"?"warn":p.state=="done"?(p.review?"warn":"ok"):p.state=="failed"?"bad":"small"),p.state=="review"?(p.asks?`À confirmer : ${p.asks}`:"À confirmer"):p.state=="done"?(p.review?"JSON prêt, champ illisible":"JSON prêt"):p.state=="running"?"Lecture en cours…":ST[p.state]);
+ if(p.state=="running"){r.dataset.start=p.started;r.className="r small live"}
+ s.append(r);if(p.state=="done"||p.state=="review")s.append(el("span","small",dur(p.seconds)));d.append(s);
+ if(p.state=="done"||p.state=="failed"||p.state=="review"){const g=el("div","pair"),L=el("div"),R=el("div");
+  if(p.has_image){const i=el("img");i.alt="Facture "+n;i.loading="lazy";i.src=url(`/api/job/${j.id}/image/${n}`);{const z=el("div","scan");z.append(i);z.onclick=e=>{const b=z.getBoundingClientRect(),x=(e.clientX-b.left+z.scrollLeft)/z.scrollWidth,y=(e.clientY-b.top+z.scrollTop)/z.scrollHeight;z.classList.toggle("z");z.scrollLeft=x*z.scrollWidth-b.width/2;z.scrollTop=y*z.scrollHeight-b.height/2};L.replaceWith(z);g.append(z)}}
+  if(p.state=="failed")R.append(el("div","notes",p.error));else{
+   if(p.state=="review"||editing.has(k)){const load=()=>{if(d.open&&!d.dataset.f){d.dataset.f=1;ask(j,p,n,R,p.state=="done")}};d.addEventListener("toggle",load);load()}else{const A=el("div","acts"),dl=el("a","btn","Télécharger le JSON");dl.href=url(`/api/job/${j.id}/json/${n}`);
+   const c=el("button","alt","Copier");c.onclick=()=>copy(p.json).then(()=>{c.textContent="Copié"});const m=el("button","alt","Modifier");m.onclick=()=>{editing.add(k);tick()};A.append(dl,c,m);R.append(A);
+   for(const[t,l]of[["À vérifier",p.reasons],["Champs incertains",p.uncertain]])if(l.length){const b=el("div","notes"),u=el("ul");b.append(el("strong","",t));l.forEach(x=>u.append(el("li","",x)));b.append(u);R.append(b)}
+   R.append(el("pre","",p.json))}}
+  if(!g.firstChild)g.append(L);g.append(R);d.append(g)}return d}
+// Only what changed is redrawn: a form that someone is filling in must stay as it is.
+function draw(jobs){const box=$("jobs");for(const j of jobs){let S=SEC.get(j.id);if(!S){S={sec:el("section","job"),head:el("div"),hk:"",pg:[]};S.sec.append(S.head);box.prepend(S.sec);SEC.set(j.id,S)}
+ const done=j.pages.filter(p=>p.state=="done").length,wait=j.pages.filter(p=>p.state=="review").length,live=j.state=="running"||j.state=="waiting",hk=[j.state,done,wait,j.pages.length].join();
+ if(hk!==S.hk){S.hk=hk;const h=el("div","jobhead");h.append(el("h2","",j.name));
+ h.append(el("span",wait?"warn":"small",j.state=="failed"?j.error:j.pages.length?`${done} JSON prêt${done>1?"s":""} sur ${j.pages.length}`+(wait?`, ${wait} à confirmer`:""):"En attente"),el("span","sp"));
+ if(done){const z=el("a","btn",done>1?"Tout télécharger (ZIP)":"Télécharger (ZIP)");z.href=url(`/api/job/${j.id}/zip`);h.append(z);if(!PHONE){const f=el("button","alt","Ouvrir le dossier");f.onclick=()=>post(`/api/job/${j.id}/folder`);h.append(f)}}
+ if(live){const x=el("button","alt","Arrêter");x.onclick=()=>{post(`/api/job/${j.id}/cancel`);x.disabled=true;x.textContent="Arrêt après la page en cours"};h.append(x)}
+ S.head.replaceWith(h);S.head=h}
+ j.pages.forEach((p,i)=>{const k=[p.state,p.rev,editing.has(j.id+"/"+(i+1))].join(),o=S.pg[i];if(o&&o.k===k)return;const d=page(j,p,i+1);if(o)o.d.replaceWith(d);else S.sec.append(d);S.pg[i]={k,d}})}
+ if(next){const[a,b]=next.split("/"),S=SEC.get(a),d=S&&S.pg[b-1]&&S.pg[b-1].d;next="";if(d){d.open=true;d.scrollIntoView({block:"start"})}}}
+async function tick(){if(gone)return;try{const[s,j]=await Promise.all([api("/api/status"),api("/api/jobs")]);setup(s);if(s.phone)phone(s.phone);
+ draw(j);
+ busy=j.some(x=>x.state=="running"||x.state=="waiting");if(j[0])for(const e of document.querySelectorAll(".live"))e.textContent="Lecture en cours… "+dur(j[0].now-e.dataset.start);
+ if($("err").dataset.net){$("err").textContent="";delete $("err").dataset.net}}
+ catch(e){$("err").textContent="L'application ne répond plus. Relancez-la depuis son icône.";$("err").dataset.net=1}}
+async function send(files){$("err").textContent="";for(const f of files){try{await api("/api/upload?name="+encodeURIComponent(f.name),{method:"POST",body:f})}catch(e){$("err").textContent=f.name+" : "+e.message}}tick()}
+$("file").onchange=e=>{send([...e.target.files]).then(()=>e.target.value="")};const D=$("drop");
+["dragover","drop"].forEach(v=>addEventListener(v,e=>e.preventDefault()));D.addEventListener("dragover",()=>D.classList.add("over"));D.addEventListener("dragleave",()=>D.classList.remove("over"));
+D.addEventListener("drop",e=>{D.classList.remove("over");if(!$("file").disabled)send([...e.dataTransfer.files])});
+$("shot").onchange=e=>{send([...e.target.files]).then(()=>e.target.value="")};$("ph").onclick=()=>{$("phone").hidden=!$("phone").hidden};
+if(PHONE){$("ph").hidden=$("quit").hidden=true;$("cam").hidden=false;$("where").textContent="La lecture se fait sur l'ordinateur du bureau.";$("dt").textContent="Choisir un PDF ou une image"}
+$("quit").onclick=()=>{if(busy&&!confirm("Une lecture est en cours. Quitter quand même ?"))return;post("/api/quit").then(()=>{gone=true;document.querySelector("main").replaceChildren(el("p","","Application fermée. Vous pouvez fermer cet onglet."));$("quit").hidden=true})};
+tick();setInterval(tick,2000);
+</script></body></html>

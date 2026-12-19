@@ -1,0 +1,18 @@
+# Real invoices and everything read from them: never upload
+invoices/
+expected/
+results*/
+*.pdf
+*.log
+
+# Built files and local tools
+dist/
+build/
+wheels_build/
+_to_delete/
+*.exe
+*.spec
+.venv/
+.idea/
+__pycache__/
+.pytest_cache/
